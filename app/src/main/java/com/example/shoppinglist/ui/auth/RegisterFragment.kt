@@ -48,7 +48,7 @@ class RegisterFragment : Fragment() {
                 is AuthViewModel.AuthState.Success -> {
                     binding.progressBar.visibility = View.GONE
                     binding.btnRegister.isEnabled = true
-                    findNavController().navigate(R.id.action_registerFragment_to_shoppingListFragment)
+                    findNavController().navigate(R.id.action_registerFragment_to_catalogFragment)
                 }
                 is AuthViewModel.AuthState.Error -> {
                     binding.progressBar.visibility = View.GONE

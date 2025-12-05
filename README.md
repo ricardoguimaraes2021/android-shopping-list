@@ -1,10 +1,10 @@
-# Shopping List App 📱
+# Kotlin Shop 🛒
 
-Aplicação móvel nativa Android desenvolvida em Kotlin para gestão de listas de compras com sincronização em tempo real através do Firebase.
+Aplicação móvel nativa Android desenvolvida em Kotlin - uma loja online com catálogo de produtos, carrinho de compras e gestão de inventário, com sincronização em tempo real através do Firebase.
 
 ## 📋 Sobre o Projeto
 
-A **Shopping List App** é uma aplicação que permite aos utilizadores gerir as suas listas de compras de forma eficiente, com autenticação segura e sincronização em tempo real. Os dados são guardados na nuvem (Firebase Firestore), garantindo acesso em múltiplos dispositivos.
+A **Kotlin Shop** é uma aplicação de e-commerce que permite aos utilizadores navegar por um catálogo de produtos, adicionar itens ao carrinho e finalizar compras. Inclui também um painel de administração para gestão de produtos.
 
 ## ✨ Funcionalidades
 
@@ -14,35 +14,50 @@ A **Shopping List App** é uma aplicação que permite aos utilizadores gerir as
 - ✅ Logout seguro
 - ✅ Persistência de sessão
 
-### Gestão de Itens
-- ✅ Adicionar itens (nome, quantidade, categoria)
-- ✅ Editar itens existentes
-- ✅ Remover itens
-- ✅ Marcar itens como comprados
-- ✅ Controle de quantidade com botões +/-
-- ✅ Visualização em tempo real
+### Loja (Catálogo)
+- ✅ Visualização de produtos em grelha
+- ✅ Imagens dos produtos
+- ✅ Preços e informação de stock
+- ✅ Adicionar produtos ao carrinho
+- ✅ Indicação de produtos esgotados
 
-### Interface Moderna
-- ✅ Design moderno inspirado em Material Design
-- ✅ Cards com visual diferenciado para itens comprados
-- ✅ Empty state quando a lista está vazia
-- ✅ Contador de itens pendentes
-- ✅ Animações e transições suaves
+### Carrinho de Compras
+- ✅ Ver itens no carrinho
+- ✅ Alterar quantidades (+/-)
+- ✅ Remover itens
+- ✅ Cálculo automático de totais
+- ✅ Checkout com confirmação
+- ✅ Atualização automática de stock
+
+### Gestão de Produtos (Admin)
+- ✅ Adicionar novos produtos
+- ✅ Upload de imagens de produtos
+- ✅ Definir preço, stock e categoria
+- ✅ Eliminar produtos
+- ✅ Visualização de produtos registados
+
+### Interface
+- ✅ Design moderno Material Design
+- ✅ Navegação por Bottom Navigation Bar
+- ✅ Cards de produtos atrativos
+- ✅ Estados vazios informativos
+- ✅ Loading indicators
 
 ## 🏗️ Arquitetura
 
-A aplicação segue a arquitetura **MVVM** (Model-View-ViewModel) para garantir separação de responsabilidades e testabilidade:
+A aplicação segue a arquitetura **MVVM** (Model-View-ViewModel):
 
 ```
 app/
 ├── data/
-│   ├── model/          # Modelos de dados
-│   ├── firebase/       # Serviços Firebase
-│   └── repository/     # Repositórios (camada de dados)
+│   ├── model/          # Product, CartItem, Order
+│   ├── firebase/       # FirebaseService
+│   ├── local/          # ImageStorage (armazenamento local)
+│   └── repository/     # StoreRepository, AuthRepository
 ├── ui/
-│   ├── auth/           # Ecrãs de autenticação
-│   └── shoppinglist/   # Ecrãs da lista de compras
-└── MainActivity.kt     # Activity principal
+│   ├── auth/           # Login, Register
+│   └── store/          # Catalog, Cart, Admin
+└── MainActivity.kt
 ```
 
 ## 🛠️ Tecnologias Utilizadas
@@ -50,11 +65,12 @@ app/
 - **Linguagem**: Kotlin 100%
 - **UI Framework**: XML Views com ViewBinding
 - **Arquitetura**: MVVM (Model-View-ViewModel)
-- **Navegação**: Jetpack Navigation Component com Safe Args
+- **Navegação**: Jetpack Navigation Component
 - **Assincronismo**: Kotlin Coroutines & Flow
 - **Backend**: 
   - Firebase Authentication
   - Firebase Firestore (Real-time Database)
+- **Imagens**: Coil (carregamento de imagens)
 - **UI Components**: Material Design Components
 
 ## 📦 Dependências Principais
@@ -73,8 +89,8 @@ implementation("androidx.navigation:navigation-ui-ktx:2.7.7")
 implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
 implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.9.4")
 
-// Coroutines
-implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+// Image Loading
+implementation("io.coil-kt:coil:2.5.0")
 ```
 
 ## 🚀 Como Executar
@@ -100,17 +116,29 @@ cd android-shopping-list
    - Coloque o ficheiro em `app/google-services.json`
 
 3. **Configure as regras do Firestore**
-   - No Firebase Console, vá a Firestore Database > Rules
-   - Aplique as seguintes regras:
-
 ```javascript
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /shopping_items/{itemId} {
+    
+    // Produtos
+    match /products/{productId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && resource.data.createdBy == request.auth.uid;
+    }
+    
+    // Carrinho
+    match /cart_items/{cartId} {
+      allow read, write: if request.auth != null && 
+        (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+    
+    // Encomendas
+    match /orders/{orderId} {
       allow read: if request.auth != null && resource.data.userId == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
   }
 }
@@ -122,83 +150,88 @@ service cloud.firestore {
 
 5. **Sync e Build**
    - Abra o projeto no Android Studio
-   - Faça Sync do Gradle (File > Sync Project with Gradle Files)
-   - Execute a app (Run > Run 'app')
+   - Faça Sync do Gradle
+   - Execute a app
 
-## 📱 Screenshots
+## 📱 Ecrãs da Aplicação
 
-### Ecrã de Login
-- Interface limpa com logo e campos de autenticação
-- Validação em tempo real
+### 🔐 Login/Registo
+- Autenticação segura via Firebase
+- Validação de campos em tempo real
 
-### Lista de Compras
-- Cards modernos para cada item
-- Controles de quantidade interativos
-- Visual diferenciado para itens comprados
-- Contador de itens pendentes
+### 🏪 Loja
+- Grelha de produtos com imagens
+- Preços e disponibilidade
+- Botão de adicionar ao carrinho
 
-### Adicionar/Editar Item
-- Formulário intuitivo
-- Controles de quantidade com botões +/-
-- Campo de categoria opcional
+### 🛒 Carrinho
+- Lista de itens selecionados
+- Controles de quantidade
+- Resumo e total da compra
+- Botão de checkout
 
-## 🎨 Design
-
-A aplicação utiliza uma paleta de cores moderna:
-- **Primary**: Azul (#2196F3)
-- **Background**: Cinza claro (#F8F9FE)
-- **Surface**: Branco (#FFFFFF)
-- **Text Primary**: Preto escuro (#1A1A2E)
-- **Text Secondary**: Cinza (#6B7280)
+### ⚙️ Gerir Produtos
+- Formulário de adicionar produto
+- Upload de imagem
+- Lista de produtos existentes
+- Opção de eliminar
 
 ## 📄 Estrutura do Projeto
 
 ```
-ShoppingList/
+KotlinShop/
 ├── app/
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/example/shoppinglist/
-│   │   │   │   ├── data/
-│   │   │   │   │   ├── model/
-│   │   │   │   │   │   └── ShoppingItem.kt
-│   │   │   │   │   ├── firebase/
-│   │   │   │   │   │   └── FirebaseService.kt
-│   │   │   │   │   └── repository/
-│   │   │   │   │       ├── AuthRepository.kt
-│   │   │   │   │       └── ShoppingRepository.kt
-│   │   │   │   ├── ui/
-│   │   │   │   │   ├── auth/
-│   │   │   │   │   │   ├── AuthViewModel.kt
-│   │   │   │   │   │   ├── LoginFragment.kt
-│   │   │   │   │   │   └── RegisterFragment.kt
-│   │   │   │   │   └── shoppinglist/
-│   │   │   │   │       ├── ShoppingListViewModel.kt
-│   │   │   │   │       ├── ShoppingListAdapter.kt
-│   │   │   │   │       ├── ShoppingListFragment.kt
-│   │   │   │   │       └── AddEditItemFragment.kt
-│   │   │   │   └── MainActivity.kt
-│   │   │   ├── res/
-│   │   │   │   ├── layout/
-│   │   │   │   ├── navigation/
-│   │   │   │   ├── drawable/
-│   │   │   │   └── values/
-│   │   │   └── AndroidManifest.xml
-│   │   └── google-services.json
+│   ├── src/main/
+│   │   ├── java/com/example/shoppinglist/
+│   │   │   ├── data/
+│   │   │   │   ├── model/
+│   │   │   │   │   ├── Product.kt
+│   │   │   │   │   ├── CartItem.kt
+│   │   │   │   │   └── Order.kt
+│   │   │   │   ├── firebase/
+│   │   │   │   │   └── FirebaseService.kt
+│   │   │   │   ├── local/
+│   │   │   │   │   └── ImageStorage.kt
+│   │   │   │   └── repository/
+│   │   │   │       ├── AuthRepository.kt
+│   │   │   │       └── StoreRepository.kt
+│   │   │   ├── ui/
+│   │   │   │   ├── auth/
+│   │   │   │   │   ├── AuthViewModel.kt
+│   │   │   │   │   ├── LoginFragment.kt
+│   │   │   │   │   └── RegisterFragment.kt
+│   │   │   │   └── store/
+│   │   │   │       ├── StoreViewModel.kt
+│   │   │   │       ├── CatalogFragment.kt
+│   │   │   │       ├── CartFragment.kt
+│   │   │   │       ├── AdminProductsFragment.kt
+│   │   │   │       └── Adapters...
+│   │   │   └── MainActivity.kt
+│   │   └── res/
+│   │       ├── layout/
+│   │       ├── navigation/
+│   │       ├── menu/
+│   │       ├── drawable/
+│   │       └── values/
 │   └── build.gradle.kts
-├── gradle/
-│   └── libs.versions.toml
-├── build.gradle.kts
-├── PRD.md
-├── IMPLEMENTATION_PLAN.md
 └── README.md
 ```
 
+## 🎨 Design
+
+Paleta de cores moderna:
+- **Primary**: Azul (#2196F3)
+- **Background**: Cinza claro (#F8F9FE)
+- **Surface**: Branco (#FFFFFF)
+- **Success**: Verde (#10B981)
+- **Error**: Vermelho (#EF4444)
+
 ## 🔒 Segurança
 
-- Autenticação através do Firebase Authentication
-- Regras de segurança no Firestore garantem que cada utilizador só acede aos seus próprios dados
-- Validação de dados no cliente e servidor
+- Autenticação via Firebase Authentication
+- Regras de segurança no Firestore
+- Cada utilizador só acede aos seus dados
+- Validação no cliente e servidor
 
 ## 📝 Licença
 
@@ -208,14 +241,7 @@ Este projeto foi desenvolvido como parte de um projeto académico.
 
 **Ricardo Guimarães**
 
-## 🙏 Agradecimentos
-
-- Firebase pela plataforma de backend
-- Google pelo Material Design
-- Comunidade Android pelo suporte e documentação
-
 ---
 
-**Versão**: 1.0  
+**Versão**: 2.0  
 **Última atualização**: Dezembro 2024
-
